@@ -14,12 +14,15 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.Text;
 
+import java.io.IOException;
 import java.util.*;
 import java.util.regex.Pattern;
 
 @Slf4j
 @PluginDescriptor(
-	name = "Gauntlet Performance Tracker"
+	name = "Gauntlet Performance Tracker",
+	internalName = "gauntlet-performance-tracker",
+	legacyDataDirectory = "gauntletPerformanceTracker"
 )
 public class GauntletPerformanceTrackerPlugin extends Plugin
 {
@@ -116,6 +119,15 @@ public class GauntletPerformanceTrackerPlugin extends Plugin
 	@Override
 	protected void startUp() throws Exception
 	{
+		try
+		{
+			writer.setDataDir(getPluginDirectory().joinSegment("data"));
+		}
+		catch (IOException e)
+		{
+			log.warn("Unable to get plugin data directory", e);
+		}
+
 		overlayManager.add(overlay);
 	}
 
