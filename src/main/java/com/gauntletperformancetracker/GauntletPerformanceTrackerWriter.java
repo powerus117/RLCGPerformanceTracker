@@ -1,21 +1,24 @@
 package com.gauntletperformancetracker;
 
 import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.client.util.Filepath;
 
 import javax.inject.Inject;
-import java.io.File;
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
-import static net.runelite.client.RuneLite.RUNELITE_DIR;
-
+@Slf4j
 public class GauntletPerformanceTrackerWriter {
 
     @Inject
     private Client client;
     @Setter
     private String username;
+    @Setter
+    private Filepath dataDir;
 
     @Inject
     private GauntletPerformanceTrackerConfig config;
@@ -28,17 +31,15 @@ public class GauntletPerformanceTrackerWriter {
 
     }
 
-    private static final File TRACKER_DIR = new File(RUNELITE_DIR, "gauntletPerformanceTracker");
-    private static final File DATA_DIR = new File(TRACKER_DIR, "data");
     private static final String FILE_PREFIX = "gauntletTracker";
 
-    private String getDataFilePath(String fileName) {
-        File directory = new File(DATA_DIR + File.separator + username);
-        directory.mkdirs();
-        return directory + File.separator + fileName;
+    private Filepath getDataFilePath(String fileName) throws IOException {
+        Filepath directory = dataDir.joinSegment(username);
+        directory.createDirectories();
+        return directory.joinSegment(fileName);
     }
 
-    public String getTrackerFilePath() {
+    public Filepath getTrackerFilePath() throws IOException {
         username = client.getLocalPlayer().getName();
         Date currentDate = new Date();
         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd-HH-mm");
@@ -51,7 +52,20 @@ public class GauntletPerformanceTrackerWriter {
         if (!config.saveResultsToFile())
             return;
 
-        jsonUtils.writeJsonFile(getTrackerFilePath(), performanceStatistics, new PerformanceTrackerSerializer());
+        if (dataDir == null) {
+            log.error("Unable to write JSON file, plugin data directory unavailable");
+            return;
+        }
+
+        Filepath trackerFile;
+        try {
+            trackerFile = getTrackerFilePath();
+        } catch (IOException e) {
+            log.error("Unable to create directory for JSON file", e);
+            return;
+        }
+
+        jsonUtils.writeJsonFile(trackerFile, performanceStatistics, new PerformanceTrackerSerializer());
 
     }
 }
